@@ -22,6 +22,18 @@ docker compose up -d --build
 
 Your cards are kept - they live in the `flashcard-data` Docker volume, not in the image.
 
+## Load the starter cards
+
+`seed/cards.json` has 20 cards: 10 for "Module 0" and 10 for "GPU bandwidth".
+After the container is running, load them once:
+
+```bash
+docker compose exec flashcards python seed.py
+```
+
+Safe to re-run: cards that already exist (same deck + front) are skipped.
+Add your own by editing `seed/cards.json`, then `docker compose up -d --build` and run the command again.
+
 ## Handy commands
 
 | Task | Command |
@@ -47,6 +59,7 @@ python app.py        # http://localhost:5555, DB in ./data/
 ## Files
 
 - `app.py` - the server and the JSON API
+- `seed.py` + `seed/cards.json` - starter cards and the loader
 - `templates/index.html` - the whole UI (one page, no build step)
 - `Dockerfile` / `docker-compose.yml` - container setup
 

@@ -9,8 +9,9 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy the app code.
-COPY app.py .
+COPY app.py seed.py ./
 COPY templates ./templates
+COPY seed ./seed
 
 # Run as a non-root user, and give it the folder where the database lives.
 RUN useradd --create-home appuser && mkdir /data && chown appuser /data

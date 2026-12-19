@@ -1,0 +1,103 @@
+[
+  {
+    "deck": "Module 0",
+    "front": "In explainer mode, who writes the lab code, and where does the learning come from?",
+    "back": "Claude writes the code (short, flat, heavily commented). You learn by predicting the result, running it, changing one setting, and explaining it back in plain English."
+  },
+  {
+    "deck": "Module 0",
+    "front": "What are the Pascal (GTX 1060) limits that shape every self-hosted lab?",
+    "back": "fp32 only (no bf16), no vLLM, no torch.compile. Pascal is a legacy architecture, so newer software increasingly drops it."
+  },
+  {
+    "deck": "Module 0",
+    "front": "Why must you stop the NVIDIA driver from auto-upgrading on the GTX 1060 box?",
+    "back": "NVIDIA's newest driver branches and CUDA 13 drop Pascal. Stay on the last branch that supports the GTX 10-series."
+  },
+  {
+    "deck": "Module 0",
+    "front": "Which PyTorch build do you install for the GTX 1060, and why?",
+    "back": "The CUDA 12.6 wheels (--index-url https://download.pytorch.org/whl/cu126). Newer CUDA builds have dropped sm_61 kernels, so they can't run on the card."
+  },
+  {
+    "deck": "Module 0",
+    "front": "What should PyTorch report for the GTX 1060, and what if it doesn't?",
+    "back": "Capability (6, 1) and sm_61 in torch.cuda.get_arch_list(). If sm_61 is missing, reinstall from the cu126 index or use an older release from pytorch.org's previous-versions page."
+  },
+  {
+    "deck": "Module 0",
+    "front": "How do you check a model is fully on the GPU, and how do you get tokens/s from Ollama?",
+    "back": "`ollama ps` must show 100% GPU while the model is loaded. `ollama run <model> --verbose \"prompt\"` prints the tokens/s numbers."
+  },
+  {
+    "deck": "Module 0",
+    "front": "What are the two Claude Code skills built in Module 0 Lab A?",
+    "back": "/explain <file>: walks a script block by block in plain English with PowerShell analogies and asks you to predict the output first. /quiz <week>: asks 5 concept questions one at a time, scores them, and logs the score in journal.md."
+  },
+  {
+    "deck": "Module 0",
+    "front": "What is the lab hygiene setup for the course?",
+    "back": "One private git repo (ai-semester, in the homelab, not a work repo) with labs/w01..w13 folders, one notebook per week, and a running journal.md."
+  },
+  {
+    "deck": "Module 0",
+    "front": "What is the course data rule for hosted APIs?",
+    "back": "Only homelab or synthetic data goes to hosted APIs. Nothing from work."
+  },
+  {
+    "deck": "Module 0",
+    "front": "What is the bar for \"can read Python\" in this course?",
+    "back": "Given a lab script, you can say what each block does. You skim the Python tutorial sections 3-5 (about an hour) and don't do the exercises."
+  },
+
+  {
+    "deck": "GPU bandwidth",
+    "front": "What limits how fast a model generates text: VRAM size or memory bandwidth?",
+    "back": "Memory bandwidth, as long as the model fits. VRAM size only decides whether it fits."
+  },
+  {
+    "deck": "GPU bandwidth",
+    "front": "Why does generation depend on bandwidth?",
+    "back": "The model makes one token at a time, and for every token the GPU reads the whole model out of VRAM. Analogy: bandwidth is the width of the doorway, the model is the furniture that goes through it for every word."
+  },
+  {
+    "deck": "GPU bandwidth",
+    "front": "What is the formula for the tokens/s ceiling, and how close do real runs get?",
+    "back": "ceiling (tok/s) = memory bandwidth (GB/s) / model size (GB). Real speed is roughly 50-80% of the ceiling."
+  },
+  {
+    "deck": "GPU bandwidth",
+    "front": "What happens when the model doesn't fit in VRAM, and how do you see it?",
+    "back": "Part of it spills to CPU/system RAM and speed falls off a cliff. `ollama ps` shows a split such as 8%/92% CPU/GPU."
+  },
+  {
+    "deck": "GPU bandwidth",
+    "front": "Worked example: GTX 1060 (192 GB/s) with llama3.2:3b (about 2.0 GB). Ceiling vs measured?",
+    "back": "Ceiling = 192 / 2.0 = about 96 tok/s. Measured 48.81 tok/s, so about 51% of the ceiling."
+  },
+  {
+    "deck": "GPU bandwidth",
+    "front": "Why was prompt reading (275 tok/s) so much faster than generation (49 tok/s) on the 1060?",
+    "back": "The GPU can process all prompt tokens at once, so it is compute-limited. Generating is one token at a time, so it is bandwidth-limited."
+  },
+  {
+    "deck": "GPU bandwidth",
+    "front": "What did llama3.1:8b do on the 1060, and what was the ceiling?",
+    "back": "It used 5.6 GB and spilled 8% to CPU (8%/92% CPU/GPU), running about 21 tok/s. Ceiling is 192 / 4.9 = about 39 tok/s, so about 53% of it. Predicting \"100% GPU\" was wrong."
+  },
+  {
+    "deck": "GPU bandwidth",
+    "front": "Does 5x the bandwidth give 5x the speed? (RTX 4090 vs GTX 1060)",
+    "back": "No, diminishing returns. The 4090 (1008 GB/s) has about 5x the ceiling, but on Llama 3 8B Q4_K_M real speed lands at only 57-80% of the ceiling across the benchmarked cards (4090: 127.74 tok/s, 62%)."
+  },
+  {
+    "deck": "GPU bandwidth",
+    "front": "Why is the 8B Q4_K_M model a tight fit on a 6 GB card?",
+    "back": "It is about 4.9 GB of weights, plus working memory (context/KV cache and overhead). That leaves little headroom on 6 GB, which is why part of it spilled to CPU."
+  },
+  {
+    "deck": "GPU bandwidth",
+    "front": "Name the cautions about the bandwidth benchmark table.",
+    "back": "It is a May 2024 snapshot, it has no GTX 1060 (your own run is the only 1060 data point), llama.cpp is not Ollama (different defaults), and the bandwidth figures were from memory, so verify them against NVIDIA or TechPowerUp specs."
+  }
+]
