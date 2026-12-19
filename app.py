@@ -10,18 +10,32 @@ Routes:
   GET    /api/cards     -> list cards (optional ?deck=name)
   POST   /api/cards     -> add a card   {deck, front, back}
   DELETE /api/cards/<id>-> delete a card
+  POST   /api/seed      -> add any new cards from seed/cards.json (what seed.py does)
+  POST   /api/update    -> download the latest cards.json from GitHub, then add new cards
   GET    /health        -> "ok" (used by the Docker healthcheck)
 """
+import json
 import os
 import sqlite3
+import urllib.error
+import urllib.request
 
 from flask import Flask, g, jsonify, render_template, request
+
+import seed  # seed.py: the card-loading logic, shared with the command line
 
 app = Flask(__name__)
 
 # Where the database file lives. In Docker this is /data (a mounted volume),
 # so the cards survive container rebuilds. Like an env var in PowerShell: $env:DB_PATH
 DB_PATH = os.environ.get("DB_PATH", "data/flashcards.db")
+
+# Where the "Update from GitHub" button downloads cards.json from.
+# Override with the CARDS_URL environment variable (e.g. to point at another branch).
+CARDS_URL = os.environ.get(
+    "CARDS_URL",
+    "https://raw.githubusercontent.com/mastersaints888/flashcard-container-app/main/seed/cards.json",
+)
 
 
 def get_db():
@@ -99,6 +113,38 @@ def delete_card(card_id):
     db.execute("DELETE FROM cards WHERE id = ?", (card_id,))
     db.commit()
     return "", 204
+
+
+@app.route("/api/seed", methods=["POST"])
+def reload_seed():
+    """Same as running `python seed.py`: add any cards from the local seed file."""
+    try:
+        added, skipped = seed.seed_cards(seed.load_seed_file(), DB_PATH)
+    except (OSError, ValueError) as e:
+        return jsonify({"error": f"Could not load the seed file: {e}"}), 500
+    return jsonify({"added": added, "skipped": skipped})
+
+
+@app.route("/api/update", methods=["POST"])
+def update_from_github():
+    """Download the newest cards.json from GitHub and add any new cards.
+
+    This updates CARDS only. It can't update the app's own code - for that you
+    still need `git pull` + `docker compose up -d --build` on the server.
+    """
+    try:
+        # Short timeout and a size cap, so a bad network can't hang the page.
+        with urllib.request.urlopen(CARDS_URL, timeout=10) as resp:
+            raw = resp.read(2_000_000)
+        cards = json.loads(raw.decode("utf-8"))
+        added, skipped = seed.seed_cards(cards, DB_PATH)
+    except urllib.error.HTTPError as e:
+        return jsonify({"error": f"GitHub answered {e.code} for {CARDS_URL}"}), 502
+    except (urllib.error.URLError, TimeoutError) as e:
+        return jsonify({"error": f"Could not reach GitHub: {e}"}), 502
+    except (ValueError, UnicodeDecodeError) as e:  # bad JSON or bad card shape
+        return jsonify({"error": f"GitHub's cards.json was not usable: {e}"}), 502
+    return jsonify({"added": added, "skipped": skipped})
 
 
 # Create the table on import, so it works under gunicorn as well as `python app.py`.

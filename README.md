@@ -24,7 +24,7 @@ Your cards are kept - they live in the `flashcard-data` Docker volume, not in th
 
 ## Load the starter cards
 
-`seed/cards.json` has 35 cards: 15 for "Module 0", 10 for "GPU bandwidth" and 10 for "VRAM".
+`seed/cards.json` has 40 cards: 20 for "Module 0" (beginner terminology), 10 for "GPU bandwidth" and 10 for "VRAM".
 After the container is running, load them once:
 
 ```bash
@@ -33,6 +33,21 @@ docker compose exec flashcards python seed.py
 
 Safe to re-run: cards that already exist (same deck + front) are skipped.
 Add your own by editing `seed/cards.json`, then `docker compose up -d --build` and run the command again.
+
+### Or use the buttons in the web page
+
+The "Starter cards" section has two buttons. Both only **add** new cards; they never edit or delete.
+
+| Button | What it does |
+|---|---|
+| Reload seed file | Same as `python seed.py`: adds cards from the `seed/cards.json` baked into the running container. |
+| Update from GitHub | Downloads the latest `seed/cards.json` from the `main` branch on GitHub and adds any new cards. No rebuild needed. |
+
+"Update from GitHub" only updates **cards**. It cannot update the app's own code (`app.py`, the page, etc.);
+for that you still need `git pull` + `docker compose up -d --build`. The card changes must be **pushed to GitHub** first.
+To pull from another branch, set `CARDS_URL` in the `environment:` block of `docker-compose.yml`
+(default: `https://raw.githubusercontent.com/mastersaints888/flashcard-container-app/main/seed/cards.json`).
+The repo must be public for this to work.
 
 ## Handy commands
 
@@ -58,8 +73,8 @@ python app.py        # http://localhost:5555, DB in ./data/
 
 ## Files
 
-- `app.py` - the server and the JSON API
-- `seed.py` + `seed/cards.json` - starter cards and the loader
+- `app.py` - the server and the JSON API (including the two sync buttons' endpoints)
+- `seed.py` + `seed/cards.json` - starter cards and the loader (used by both the command line and the buttons)
 - `templates/index.html` - the whole UI (one page, no build step)
 - `Dockerfile` / `docker-compose.yml` - container setup
 

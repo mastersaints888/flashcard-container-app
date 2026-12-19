@@ -49,6 +49,17 @@
     <button id="add">Add card</button>
   </section>
 
+  <!-- SYNC: load the starter cards from the seed file, or pull the newest ones from GitHub -->
+  <section>
+    <strong>Starter cards</strong>
+    <p class="muted">Both buttons only add new cards. Your existing cards are never changed or deleted.</p>
+    <div class="row">
+      <button id="reseed">Reload seed file</button>
+      <button id="update">Update from GitHub</button>
+    </div>
+    <p id="syncMsg" class="muted"></p>
+  </section>
+
   <!-- MANAGE -->
   <section>
     <strong>All cards in this deck</strong>
@@ -139,6 +150,30 @@
     await loadDecks();
     await load();
   };
+
+  // POST to one of the sync endpoints, show the result, then redraw the cards.
+  async function sync(url, label) {
+    const msg = $("syncMsg");
+    $("reseed").disabled = $("update").disabled = true;   // no double-clicks while it runs
+    msg.textContent = label + "...";
+    try {
+      const res = await fetch(url, { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.textContent = "Failed: " + (data.error || res.status);
+      } else {
+        msg.textContent = `Done: added ${data.added} new card(s), ${data.skipped} already present.`;
+        await loadDecks();
+        await load();
+      }
+    } catch (e) {
+      msg.textContent = "Failed: could not reach the server.";
+    }
+    $("reseed").disabled = $("update").disabled = false;
+  }
+
+  $("reseed").onclick = () => sync("/api/seed", "Loading seed file");
+  $("update").onclick = () => sync("/api/update", "Downloading from GitHub");
 
   loadDecks().then(load);
 </script>

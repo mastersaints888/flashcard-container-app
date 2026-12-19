@@ -1,78 +1,103 @@
 [
   {
     "deck": "Module 0",
-    "front": "What is the network in labs/w01/xor.py, and what is it learning?",
-    "back": "A 2-2-1 numpy neural network: 2 inputs, 2 hidden neurons, 1 output. It learns XOR."
+    "front": "What is a neural network?",
+    "back": "A program made of layers of small number-crunching units (neurons). It learns a task by adjusting its numbers (weights) until its answers are right. My XOR lab was a tiny one built in numpy."
+  },
+  {
+    "deck": "Module 0",
+    "front": "What are a neuron and a layer? What are input, hidden and output layers?",
+    "back": "A neuron takes in numbers and produces one number. A layer is a group of neurons. The input layer receives the data, the hidden layer(s) sit in the middle, and the output layer gives the answer. My XOR network was 2-2-1: 2 inputs, 2 hidden neurons, 1 output."
+  },
+  {
+    "deck": "Module 0",
+    "front": "What is a weight?",
+    "back": "One of the learned numbers inside the network. Training is just nudging the weights until the answers improve. The weights are the model."
+  },
+  {
+    "deck": "Module 0",
+    "front": "What is the forward pass?",
+    "back": "Sending the inputs through the network, layer by layer, to get an answer. It is the first part of every training step."
+  },
+  {
+    "deck": "Module 0",
+    "front": "What is loss?",
+    "back": "A single number for how wrong the network's answers are. 0 means perfect. In the XOR lab the loss fell toward 0 when learning worked and got stuck (0.125, 0.5) when it didn't."
+  },
+  {
+    "deck": "Module 0",
+    "front": "What is the backward pass?",
+    "back": "After measuring the loss, the network works backward to figure out how much each weight contributed to the error, so it knows which way to nudge each one. It is the second part of every training step."
+  },
+  {
+    "deck": "Module 0",
+    "front": "What is the feedback signal (gradient) in the backward pass?",
+    "back": "The number that says how big and which direction to nudge a weight. In my XOR code it was d_output. If it is close to 0 (like 1e-9), the weights barely change, so learning freezes even when the answers are wrong."
   },
   {
     "deck": "Module 0",
     "front": "What is the learning rate?",
-    "back": "How big each nudge to the weights is on every step. Too small and learning is very slow. Too large and the network overshoots and can get stuck."
+    "back": "How big each nudge to the weights is. Too small and learning is very slow (0.001). Too large and the network overshoots and gets stuck (6.0 and 50). Higher is not always better."
   },
   {
     "deck": "Module 0",
-    "front": "What does \"steps\" mean in the XOR lab, and when do more steps not help?",
-    "back": "How many times the loop runs: forward pass, measure the loss, backward pass, nudge the weights. More steps give more chances to improve, but only if the learning rate lets the network keep learning."
+    "front": "What is a step (training step)?",
+    "back": "One trip around the training loop: forward pass, measure the loss, backward pass, nudge the weights. Training is the loop repeated thousands of times (my XOR runs used 10,000 to 60,000)."
   },
   {
     "deck": "Module 0",
-    "front": "What does the random seed do, and what happened with learning rate 1.0?",
-    "back": "It picks the \"random\" starting weights; the same seed gives the same start every run. At learning rate 1.0, seeds 0, 6 and 8 got stuck while seeds 1 to 5 and 7 worked."
+    "front": "What is a random seed?",
+    "back": "A starting number that fixes which \"random\" initial weights the network gets. The same seed gives the same start every run, which makes experiments repeatable. Different seeds can end differently: at learning rate 1.0, seeds 0, 6 and 8 got stuck."
   },
   {
     "deck": "Module 0",
-    "front": "XOR results by learning rate: what happened at 0.001, 1.0, 5.0, 6.0 and 50?",
-    "back": "0.001: healthy but very slow (loss only 0.257 to 0.247 in 10,000 steps). 1.0: worked. 5.0: worked best (loss about 0 by step 48,000, answers 0.002 and 0.998). 6.0: stuck at loss 0.125 with 2 of 4 answers at 0.500. 50: broke the network. Higher is not always better."
+    "front": "What is a sigmoid?",
+    "back": "A function that squashes any number into the range 0 to 1. It is why the XOR network's outputs can never go below 0 or above 1, and why they can get pinned near 0 or 1 where the feedback signal becomes tiny."
   },
   {
     "deck": "Module 0",
-    "front": "Why can't the XOR network's outputs go below 0, even at a huge learning rate?",
-    "back": "The sigmoid squashes every output into the range 0 to 1. My wrong prediction was that learning rate 6.0 would push outputs below 0."
+    "front": "What is a GPU, and why do AI models use one?",
+    "back": "A graphics card with thousands of small cores that do lots of simple math in parallel, which is exactly what neural networks need. Mine is a GTX 1060 with about 6 GB of its own memory."
   },
   {
     "deck": "Module 0",
-    "front": "With learning rate 50, what was the loss and what were the outputs?",
-    "back": "The loss was 0.5 (not 1) and all four outputs were 0.000. The outputs overshoot in steps 1 and 2, are pinned at 0.000 by step 3, and the loss never changes after that. It is not endless bouncing."
+    "front": "What are CUDA and the NVIDIA driver?",
+    "back": "CUDA is NVIDIA's toolkit for running general computing (like AI math) on its GPUs. The driver is the software that lets the operating system talk to the card; mine reports CUDA 13.0, the newest CUDA it supports."
   },
   {
     "deck": "Module 0",
-    "front": "Why does the XOR network freeze when the output is pinned near 0 or 1?",
-    "back": "Backward pass: d_output = (output - y) * output * (1 - output). Near 0 or 1, the output * (1 - output) part is close to 0, so d_output was about 1e-4 to 1e-9 in the debugger. The weight updates are about 0 even though the answers are wrong."
+    "front": "What is PyTorch?",
+    "back": "A Python library for building and training neural networks, and for running math on the GPU. I install the build that matches my CUDA version (cu126) and check it with torch.cuda.is_available(), which returns True or False."
   },
   {
     "deck": "Module 0",
-    "front": "Why is learning rate 0.001 slow but healthy?",
-    "back": "The output * (1 - output) part stays near its maximum of 0.25, so the feedback signal is still strong. The nudges are just tiny."
+    "front": "What is Ollama?",
+    "back": "A program that downloads and runs language models on my own machine and serves them to other tools. I run it in Docker on the server. Commands: ollama run <model> to chat, ollama ps to see what is loaded, ollama stop to unload a model."
   },
   {
     "deck": "Module 0",
-    "front": "How do you read 7.48e-09 in the debugger?",
-    "back": "e-09 means times 10 to the power of -9, so it is 0.00000000748. It is tiny, not 7."
+    "front": "What is Open WebUI?",
+    "back": "A chat website that sits on top of Ollama, so I can talk to my local models in a browser instead of the terminal."
   },
   {
     "deck": "Module 0",
-    "front": "What does torch.cuda.is_available() return, and where do you get free VRAM from PyTorch?",
-    "back": "is_available() returns True or False (my wrong prediction was \"available memory\"). Free and total memory come from torch.cuda.mem_get_info()."
+    "front": "What are Docker and a container?",
+    "back": "Docker runs a program together with everything it needs in an isolated package called a container, so it works the same anywhere. Ollama and Open WebUI run as containers on my server, and docker compose up -d starts them from a compose file."
   },
   {
     "deck": "Module 0",
-    "front": "sm_61 was missing from torch.cuda.get_arch_list(). Did PyTorch run on the GTX 1060?",
-    "back": "Yes. The list showed sm_50 to sm_90 with no sm_61, but a matmul and a backward pass both ran on the GPU. The list only shows what PyTorch shipped, and sm_60 code runs on any 6.x card. The real test is running work on the GPU. This deviates from the course text."
+    "front": "What are a token and a context window?",
+    "back": "A token is a small chunk of text (a word or part of a word), the unit a model reads and writes. The context window is how many tokens the model can hold in mind at once. Mine is 8192, and it is counted in tokens, not GB."
   },
   {
     "deck": "Module 0",
-    "front": "What does activating a Python venv change, and what persists?",
-    "back": "It changes PATH for that shell session only, like setting $env:PATH in PowerShell. The venv itself persists on disk."
+    "front": "What does tokens per second (tokens/s) measure?",
+    "back": "How fast a model generates text. My 3B model ran at about 49 tokens/s and the 8B at about 21 tokens/s. Higher is faster."
   },
   {
     "deck": "Module 0",
-    "front": "Why did I use uv for Python on Ubuntu 26.04?",
-    "back": "Ubuntu 26.04 no longer has Python 3.12 in apt. uv installs Python 3.12 without touching the system Python."
-  },
-  {
-    "deck": "Module 0",
-    "front": "What stack did I verify on the chad-gpt server in Module 0 Lab B?",
-    "back": "Ubuntu 26.04.1 LTS, NVIDIA driver 580.178.04 (reports CUDA 13.0, the newest CUDA the driver supports), Python 3.12.16 in ~/ai-semester/.venv via uv, PyTorch 2.14.1+cu126, Ollama 0.40.3 in Docker, Open WebUI v0.12.0."
+    "front": "What is a Python virtual environment (venv), and what is uv?",
+    "back": "A venv is a private folder of Python packages for one project, so projects don't clash. Activating it changes PATH for that shell only, like $env:PATH in PowerShell. uv is a fast tool that installs Python versions and creates venvs without touching the system Python."
   },
   {
     "deck": "GPU bandwidth",
