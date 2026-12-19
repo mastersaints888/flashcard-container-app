@@ -24,7 +24,7 @@ Your cards are kept - they live in the `flashcard-data` Docker volume, not in th
 
 ## Load the starter cards
 
-`seed/cards.json` has 20 cards: 10 for "Module 0" and 10 for "GPU bandwidth".
+`seed/cards.json` has 30 cards: 10 for "Module 0", 10 for "GPU bandwidth" and 10 for "VRAM".
 After the container is running, load them once:
 
 ```bash

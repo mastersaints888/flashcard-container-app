@@ -99,5 +99,55 @@
     "deck": "GPU bandwidth",
     "front": "Name the cautions about the bandwidth benchmark table.",
     "back": "It is a May 2024 snapshot, it has no GTX 1060 (your own run is the only 1060 data point), llama.cpp is not Ollama (different defaults), and the bandwidth figures were from memory, so verify them against NVIDIA or TechPowerUp specs."
+  },
+  {
+    "deck": "VRAM",
+    "front": "What four things compete for the GPU's VRAM?",
+    "back": "Model weights (the learned numbers, loaded once), KV cache (short-term memory of the conversation), scratch buffers + CUDA overhead (about 0.2-0.3 GB), and other programs on the card (PyTorch, a second model, the desktop)."
+  },
+  {
+    "deck": "VRAM",
+    "front": "What is the KV cache, in plain English?",
+    "back": "For every token the model has already read or written, it saves the attention \"keys\" and \"values\" so it doesn't recompute them for each new token. It is the model's short-term memory of the conversation so far."
+  },
+  {
+    "deck": "VRAM",
+    "front": "What is the formula for KV cache size?",
+    "back": "bytes per token = 2 x layers x KV heads x head size x bytes per value (the 2 is one for Keys, one for Values). Total KV cache = bytes per token x tokens in the context window."
+  },
+  {
+    "deck": "VRAM",
+    "front": "Worked example: KV cache for Llama 3.1 8B at 8192 tokens, q8_0 vs f16?",
+    "back": "32 layers, 8 KV heads, head size 128 gives 2 x 32 x 8 x 128 = 65,536 values per token. At q8_0 (about 1 byte each) that is about 64 KB/token, so about 0.5 GB. At f16 (2 bytes) it is about 128 KB/token, so about 1.0 GB. (Architecture numbers are from memory.)"
+  },
+  {
+    "deck": "VRAM",
+    "front": "What happens to the KV cache if you double the context window? And if you switch from f16 to q8_0?",
+    "back": "Doubling the context doubles the KV cache. Switching from f16 to q8_0 roughly halves it, because q8_0 uses about 1 byte per value instead of 2."
+  },
+  {
+    "deck": "VRAM",
+    "front": "On the GTX 1060, what did the VRAM budget look like for llama3.2:3b vs llama3.1:8b (context 8192, q8_0 KV)?",
+    "back": "3B: about 2.0 GB weights + 0.5 KV + 0.2 overhead = about 2.7 GB, 100% GPU. 8B: about 4.9 GB weights + 0.5 KV + 0.2 overhead = about 5.6 GB, 8%/92% CPU/GPU, so it did not fit fully on the 6.36 GB card."
+  },
+  {
+    "deck": "VRAM",
+    "front": "Why did the 8B model spill to the CPU when 5.6 GB is less than the card's 6.36 GB?",
+    "back": "Ollama keeps some headroom and doesn't hand over all of the card's VRAM. The exact headroom rule isn't known; the only evidence is that 5.6 GB did not fit fully and 2.7 GB did."
+  },
+  {
+    "deck": "VRAM",
+    "front": "Which Ollama environment settings control VRAM use, and what does each do?",
+    "back": "OLLAMA_CONTEXT_LENGTH sets the context window (KV cache size). OLLAMA_KV_CACHE_TYPE sets bytes per cached value (q8_0 is about half of f16). OLLAMA_FLASH_ATTENTION=1 is required for a quantized KV cache and trims scratch memory. OLLAMA_MAX_LOADED_MODELS=1 keeps one model's weights on the card. OLLAMA_KEEP_ALIVE sets how long the model stays loaded when idle."
+  },
+  {
+    "deck": "VRAM",
+    "front": "How do you apply a changed Ollama setting in this homelab?",
+    "back": "Edit the environment: block of the ollama service in the compose file, then run `sudo docker compose up -d`."
+  },
+  {
+    "deck": "VRAM",
+    "front": "Which VRAM numbers in the notes are estimates, and which one should you trust?",
+    "back": "The weights and KV cache figures are estimates, and the overhead is just the leftover that makes the total match, so it is not measured. Trust the SIZE column of `ollama ps`; use `ollama show <model>` to check a model's real parameters and quantization."
   }
 ]
