@@ -6,7 +6,7 @@ Add cards, group them into decks, flip through them, shuffle, delete.
 ## Run it (home lab or anywhere with Docker)
 
 ```bash
-git clone <your-repo-url> FlashCard-Container-App
+git clone https://github.com/mastersaints888/flashcard-container-app
 cd FlashCard-Container-App
 docker compose up -d --build
 ```
