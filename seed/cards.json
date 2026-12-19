@@ -1,55 +1,79 @@
 [
   {
     "deck": "Module 0",
-    "front": "In explainer mode, who writes the lab code, and where does the learning come from?",
-    "back": "Claude writes the code (short, flat, heavily commented). You learn by predicting the result, running it, changing one setting, and explaining it back in plain English."
+    "front": "What is the network in labs/w01/xor.py, and what is it learning?",
+    "back": "A 2-2-1 numpy neural network: 2 inputs, 2 hidden neurons, 1 output. It learns XOR."
   },
   {
     "deck": "Module 0",
-    "front": "What are the Pascal (GTX 1060) limits that shape every self-hosted lab?",
-    "back": "fp32 only (no bf16), no vLLM, no torch.compile. Pascal is a legacy architecture, so newer software increasingly drops it."
+    "front": "What is the learning rate?",
+    "back": "How big each nudge to the weights is on every step. Too small and learning is very slow. Too large and the network overshoots and can get stuck."
   },
   {
     "deck": "Module 0",
-    "front": "Why must you stop the NVIDIA driver from auto-upgrading on the GTX 1060 box?",
-    "back": "NVIDIA's newest driver branches and CUDA 13 drop Pascal. Stay on the last branch that supports the GTX 10-series."
+    "front": "What does \"steps\" mean in the XOR lab, and when do more steps not help?",
+    "back": "How many times the loop runs: forward pass, measure the loss, backward pass, nudge the weights. More steps give more chances to improve, but only if the learning rate lets the network keep learning."
   },
   {
     "deck": "Module 0",
-    "front": "Which PyTorch build do you install for the GTX 1060, and why?",
-    "back": "The CUDA 12.6 wheels (--index-url https://download.pytorch.org/whl/cu126). Newer CUDA builds have dropped sm_61 kernels, so they can't run on the card."
+    "front": "What does the random seed do, and what happened with learning rate 1.0?",
+    "back": "It picks the \"random\" starting weights; the same seed gives the same start every run. At learning rate 1.0, seeds 0, 6 and 8 got stuck while seeds 1 to 5 and 7 worked."
   },
   {
     "deck": "Module 0",
-    "front": "What should PyTorch report for the GTX 1060, and what if it doesn't?",
-    "back": "Capability (6, 1) and sm_61 in torch.cuda.get_arch_list(). If sm_61 is missing, reinstall from the cu126 index or use an older release from pytorch.org's previous-versions page."
+    "front": "XOR results by learning rate: what happened at 0.001, 1.0, 5.0, 6.0 and 50?",
+    "back": "0.001: healthy but very slow (loss only 0.257 to 0.247 in 10,000 steps). 1.0: worked. 5.0: worked best (loss about 0 by step 48,000, answers 0.002 and 0.998). 6.0: stuck at loss 0.125 with 2 of 4 answers at 0.500. 50: broke the network. Higher is not always better."
   },
   {
     "deck": "Module 0",
-    "front": "How do you check a model is fully on the GPU, and how do you get tokens/s from Ollama?",
-    "back": "`ollama ps` must show 100% GPU while the model is loaded. `ollama run <model> --verbose \"prompt\"` prints the tokens/s numbers."
+    "front": "Why can't the XOR network's outputs go below 0, even at a huge learning rate?",
+    "back": "The sigmoid squashes every output into the range 0 to 1. My wrong prediction was that learning rate 6.0 would push outputs below 0."
   },
   {
     "deck": "Module 0",
-    "front": "What are the two Claude Code skills built in Module 0 Lab A?",
-    "back": "/explain <file>: walks a script block by block in plain English with PowerShell analogies and asks you to predict the output first. /quiz <week>: asks 5 concept questions one at a time, scores them, and logs the score in journal.md."
+    "front": "With learning rate 50, what was the loss and what were the outputs?",
+    "back": "The loss was 0.5 (not 1) and all four outputs were 0.000. The outputs overshoot in steps 1 and 2, are pinned at 0.000 by step 3, and the loss never changes after that. It is not endless bouncing."
   },
   {
     "deck": "Module 0",
-    "front": "What is the lab hygiene setup for the course?",
-    "back": "One private git repo (ai-semester, in the homelab, not a work repo) with labs/w01..w13 folders, one notebook per week, and a running journal.md."
+    "front": "Why does the XOR network freeze when the output is pinned near 0 or 1?",
+    "back": "Backward pass: d_output = (output - y) * output * (1 - output). Near 0 or 1, the output * (1 - output) part is close to 0, so d_output was about 1e-4 to 1e-9 in the debugger. The weight updates are about 0 even though the answers are wrong."
   },
   {
     "deck": "Module 0",
-    "front": "What is the course data rule for hosted APIs?",
-    "back": "Only homelab or synthetic data goes to hosted APIs. Nothing from work."
+    "front": "Why is learning rate 0.001 slow but healthy?",
+    "back": "The output * (1 - output) part stays near its maximum of 0.25, so the feedback signal is still strong. The nudges are just tiny."
   },
   {
     "deck": "Module 0",
-    "front": "What is the bar for \"can read Python\" in this course?",
-    "back": "Given a lab script, you can say what each block does. You skim the Python tutorial sections 3-5 (about an hour) and don't do the exercises."
+    "front": "How do you read 7.48e-09 in the debugger?",
+    "back": "e-09 means times 10 to the power of -9, so it is 0.00000000748. It is tiny, not 7."
   },
-
+  {
+    "deck": "Module 0",
+    "front": "What does torch.cuda.is_available() return, and where do you get free VRAM from PyTorch?",
+    "back": "is_available() returns True or False (my wrong prediction was \"available memory\"). Free and total memory come from torch.cuda.mem_get_info()."
+  },
+  {
+    "deck": "Module 0",
+    "front": "sm_61 was missing from torch.cuda.get_arch_list(). Did PyTorch run on the GTX 1060?",
+    "back": "Yes. The list showed sm_50 to sm_90 with no sm_61, but a matmul and a backward pass both ran on the GPU. The list only shows what PyTorch shipped, and sm_60 code runs on any 6.x card. The real test is running work on the GPU. This deviates from the course text."
+  },
+  {
+    "deck": "Module 0",
+    "front": "What does activating a Python venv change, and what persists?",
+    "back": "It changes PATH for that shell session only, like setting $env:PATH in PowerShell. The venv itself persists on disk."
+  },
+  {
+    "deck": "Module 0",
+    "front": "Why did I use uv for Python on Ubuntu 26.04?",
+    "back": "Ubuntu 26.04 no longer has Python 3.12 in apt. uv installs Python 3.12 without touching the system Python."
+  },
+  {
+    "deck": "Module 0",
+    "front": "What stack did I verify on the chad-gpt server in Module 0 Lab B?",
+    "back": "Ubuntu 26.04.1 LTS, NVIDIA driver 580.178.04 (reports CUDA 13.0, the newest CUDA the driver supports), Python 3.12.16 in ~/ai-semester/.venv via uv, PyTorch 2.14.1+cu126, Ollama 0.40.3 in Docker, Open WebUI v0.12.0."
+  },
   {
     "deck": "GPU bandwidth",
     "front": "What limits how fast a model generates text: VRAM size or memory bandwidth?",
