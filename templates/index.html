@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flashcards</title>
+  <style>
+    body   { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; background: #f4f5f7; color: #222; }
+    h1     { margin-bottom: .25rem; }
+    section{ background: #fff; border-radius: 10px; padding: 1rem 1.25rem; margin: 1rem 0; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+    input, textarea, select, button { font: inherit; padding: .5rem; margin: .25rem 0; width: 100%; box-sizing: border-box; }
+    button { width: auto; cursor: pointer; padding: .5rem 1rem; }
+    .row   { display: flex; gap: .5rem; align-items: center; }
+    .row > * { width: auto; }
+    /* The study card: click it to flip between question and answer */
+    #card  { min-height: 160px; display: flex; align-items: center; justify-content: center; text-align: center;
+             font-size: 1.4rem; padding: 1rem; border-radius: 10px; background: #e8f0fe; cursor: pointer; user-select: none; }
+    #card.back { background: #e6f4ea; }
+    #list div  { display: flex; justify-content: space-between; border-bottom: 1px solid #eee; padding: .35rem 0; }
+    .muted { color: #777; font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <h1>Flashcards</h1>
+  <p class="muted">Click the card to flip it.</p>
+
+  <!-- STUDY -->
+  <section>
+    <div class="row">
+      <label for="deckFilter">Deck:</label>
+      <select id="deckFilter"></select>
+      <button id="shuffle">Shuffle</button>
+    </div>
+    <div id="card">No cards yet - add one below.</div>
+    <div class="row">
+      <button id="prev">&larr; Prev</button>
+      <button id="next">Next &rarr;</button>
+      <span id="counter" class="muted"></span>
+    </div>
+  </section>
+
+  <!-- ADD -->
+  <section>
+    <strong>Add a card</strong>
+    <input id="deck" placeholder="Deck (e.g. Networking)" list="deckNames">
+    <datalist id="deckNames"></datalist>
+    <textarea id="front" rows="2" placeholder="Front (question)"></textarea>
+    <textarea id="back"  rows="2" placeholder="Back (answer)"></textarea>
+    <button id="add">Add card</button>
+  </section>
+
+  <!-- MANAGE -->
+  <section>
+    <strong>All cards in this deck</strong>
+    <div id="list"></div>
+  </section>
+
+<script>
+  // All cards currently loaded, which one we're showing, and whether it's flipped.
+  let cards = [];
+  let index = 0;
+  let flipped = false;
+
+  const $ = (id) => document.getElementById(id);   // tiny helper: $("card") = getElementById
+
+  // Ask the server for cards. Empty deck filter = all decks.
+  async function load() {
+    const deck = $("deckFilter").value;
+    const url = deck ? "/api/cards?deck=" + encodeURIComponent(deck) : "/api/cards";
+    cards = await (await fetch(url)).json();
+    if (index >= cards.length) index = 0;
+    flipped = false;
+    render();
+  }
+
+  // Rebuild the deck dropdown from ALL cards (not just the filtered ones).
+  async function loadDecks() {
+    const all = await (await fetch("/api/cards")).json();
+    const decks = [...new Set(all.map((c) => c.deck))];
+    const current = $("deckFilter").value;
+    $("deckFilter").innerHTML = '<option value="">All decks</option>' +
+      decks.map((d) => `<option>${esc(d)}</option>`).join("");
+    $("deckFilter").value = decks.includes(current) ? current : "";
+    $("deckNames").innerHTML = decks.map((d) => `<option value="${esc(d)}">`).join("");
+  }
+
+  // Escape user text before putting it in HTML (stops <script> in a card from running).
+  function esc(s) {
+    return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  // Draw the current card + the manage list.
+  function render() {
+    const card = $("card");
+    if (cards.length === 0) {
+      card.textContent = "No cards yet - add one below.";
+      card.className = "";
+      $("counter").textContent = "";
+    } else {
+      const c = cards[index];
+      card.textContent = flipped ? c.back : c.front;
+      card.className = flipped ? "back" : "";
+      $("counter").textContent = `${index + 1} / ${cards.length}`;
+    }
+    $("list").innerHTML = cards.map((c) =>
+      `<div><span>${esc(c.front)} &rarr; ${esc(c.back)}</span><button onclick="del(${c.id})">Delete</button></div>`
+    ).join("");
+  }
+
+  async function del(id) {
+    await fetch("/api/cards/" + id, { method: "DELETE" });
+    await loadDecks();
+    await load();
+  }
+
+  $("card").onclick = () => { if (cards.length) { flipped = !flipped; render(); } };
+  $("next").onclick = () => { if (cards.length) { index = (index + 1) % cards.length; flipped = false; render(); } };
+  $("prev").onclick = () => { if (cards.length) { index = (index - 1 + cards.length) % cards.length; flipped = false; render(); } };
+  $("deckFilter").onchange = () => { index = 0; load(); };
+
+  // Fisher-Yates shuffle of the in-memory list (doesn't touch the database).
+  $("shuffle").onclick = () => {
+    for (let i = cards.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [cards[i], cards[j]] = [cards[j], cards[i]];
+    }
+    index = 0; flipped = false; render();
+  };
+
+  $("add").onclick = async () => {
+    const body = { deck: $("deck").value, front: $("front").value, back: $("back").value };
+    const res = await fetch("/api/cards", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) { alert("Front and back are both required."); return; }
+    $("front").value = ""; $("back").value = "";   // keep the deck name for rapid entry
+    await loadDecks();
+    await load();
+  };
+
+  loadDecks().then(load);
+</script>
+</body>
+</html>

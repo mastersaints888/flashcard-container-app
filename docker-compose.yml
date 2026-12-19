@@ -1,0 +1,20 @@
+services:
+  flashcards:
+    # Build the image from the Dockerfile in this folder.
+    build: .
+    container_name: flashcards
+    restart: unless-stopped          # comes back after a reboot or crash
+    ports:
+      # "host:container" - change the LEFT number if 5555 is taken on your server.
+      - "5555:5555"
+    volumes:
+      # Named volume: your cards live here and survive rebuilds / `docker compose down`.
+      - flashcard-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5555/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  flashcard-data:
